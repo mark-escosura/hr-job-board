@@ -82,7 +82,7 @@ header.app .sub {
 }
 .meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #C7C7CC; }
 .pay {
-  display: inline-block; margin-top: 10px;
+  display: inline-block;
   font-size: 12.5px; font-weight: 600; color: #0E7A4A;
   background: #E8F7EE; padding: 4px 8px; border-radius: 7px;
   letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
@@ -91,6 +91,27 @@ header.app .sub {
   flex: none; align-self: center; color: #007AFF;
   font-size: 15px; font-weight: 600; letter-spacing: -0.02em;
   padding: 6px 2px 6px 8px; white-space: nowrap;
+}
+.mode {
+  display: inline-block; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em;
+  padding: 3px 8px; border-radius: 7px; line-height: 1.3;
+}
+.mode.remote { color: #0B5CAD; background: #E5F1FF; }
+.mode.hybrid { color: #7A4A00; background: #FFF1DC; }
+.mode.onsite { color: #48484A; background: #ECECF0; }
+.filters {
+  margin: 10px 20px 0; display: flex; gap: 4px;
+  background: #E3E3E8; border-radius: 10px; padding: 2px;
+}
+.filters button {
+  flex: 1; min-width: 0; height: 30px; border: 0; border-radius: 8px;
+  background: transparent; color: #1C1C1E;
+  font: inherit; font-size: 13px; font-weight: 500; letter-spacing: -0.01em;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.filters button[aria-pressed="true"] {
+  background: #fff; font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04);
 }
 .empty { padding: 28px 16px; text-align: center; color: #8E8E93; font-size: 15px; }
 </style>
@@ -107,6 +128,12 @@ header.app .sub {
         <path d="M9.8 9.8 13.2 13.2" stroke="#8E8E93" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
       <input type="search" id="q" placeholder="Title or company" autocomplete="off" enterkeyhint="search">
+    </div>
+    <div class="filters" id="modes" role="group" aria-label="Work mode">
+      <button type="button" data-mode="" aria-pressed="true">All</button>
+      <button type="button" data-mode="Remote" aria-pressed="false">Remote</button>
+      <button type="button" data-mode="Hybrid" aria-pressed="false">Hybrid</button>
+      <button type="button" data-mode="On-site" aria-pressed="false">On-site</button>
     </div>
   </div>
   <div class="list" id="list"></div>
@@ -127,7 +154,8 @@ const formatPay = p => String(p).trim()
   .replace(/(\d),(\d{3})\.00(?!\d)/g, '$1,$2')
   .replace(/\s+\/yr/i, '/yr');
 const today = pt(new Date()), cutoff = pt(new Date(Date.now() - MAX_AGE_DAYS * 864e5));
-let leads = [];
+const MODES = ['Remote', 'Hybrid', 'On-site'];
+let leads = [], modeFilter = '';
 
 function card(j) {
   const badge = j.found === today ? '<span class="new">NEW</span>' : '';
@@ -137,23 +165,28 @@ function card(j) {
   if (j.found) bits.push(esc(foundLabel(j.found)));
   if (j.employment_type) bits.push(esc(j.employment_type));
   const meta = bits.map(b => '<span>' + b + '</span>').join('<span class="dot"></span>');
+  const mode = MODES.includes(j.work_mode)
+    ? '<span class="mode ' + j.work_mode.toLowerCase().replace('-', '') + '">' + esc(j.work_mode) + '</span>' : '';
   const pay = j.pay ? '<span class="pay">' + esc(formatPay(j.pay)) + '</span>' : '';
+  const tags = (mode || pay) ? '<div class="meta">' + mode + pay + '</div>' : '';
   const apply = j.url ? '<span class="apply">Apply</span>' : '';
   const inner = '<div class="card-top"><div><div class="title">' + esc(j.title || '—') + badge +
     '</div>' + (j.company ? '<div class="company">' + esc(j.company) + '</div>' : '') +
-    '</div>' + apply + '</div>' + (meta ? '<div class="meta">' + meta + '</div>' : '') + pay;
+    '</div>' + apply + '</div>' + (meta ? '<div class="meta">' + meta + '</div>' : '') + tags;
   if (j.url) return '<a class="card" href="' + esc(j.url) + '" target="_blank" rel="noopener">' + inner + '</a>';
   return '<div class="card">' + inner + '</div>';
 }
 
 function render() {
   const q = $('q').value.trim().toLowerCase();
-  const shown = leads.filter(j => !q || (j.title + ' ' + j.company).toLowerCase().includes(q));
+  const filtered = q || modeFilter;
+  const shown = leads.filter(j => (!q || (j.title + ' ' + j.company).toLowerCase().includes(q)) &&
+    (!modeFilter || j.work_mode === modeFilter));
   const nNew = shown.filter(j => j.found === today).length;
   $('list').innerHTML = shown.map(card).join('') || '<p class="empty">No leads match.</p>';
   const n = shown.length, total = leads.length;
   const leadWord = (n === 1 ? 'lead' : 'leads');
-  $('sum').textContent = (q && n !== total ? n + ' of ' + total + ' leads' : n + ' ' + leadWord) +
+  $('sum').textContent = (filtered && n !== total ? n + ' of ' + total + ' leads' : n + ' ' + leadWord) +
     ' · ' + nNew + ' new today';
 }
 
@@ -161,6 +194,13 @@ fetch('leads.json', {cache:'no-cache'}).then(r => r.json()).then(data => {
   leads = data.map(j => ({...j, found: j.first_seen ? pt(new Date(j.first_seen)) : null}))
     .filter(j => j.found && j.found >= cutoff);
   $('q').addEventListener('input', render);
+  $('modes').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mode]');
+    if (!b) return;
+    modeFilter = b.dataset.mode;
+    for (const x of $('modes').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+    render();
+  });
   render();
 }).catch(() => { $('sum').textContent = 'Could not load leads.'; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
