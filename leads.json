@@ -1,5 +1,29 @@
 [
 {
+"title": "HR Specialist",
+"company": "Commonstake Partners",
+"pay": null,
+"city": "Columbus, OH",
+"posted": "2026-12-21",
+"first_seen": "2026-12-21T08:16:58-08:00",
+"url": "https://www.linkedin.com/jobs/view/hr-specialist-at-commonstake-partners-4504029627",
+"employment_type": "Full-time",
+"work_mode": "Remote",
+"remote": true
+},
+{
+"title": "Payroll Clerk – Full-Time",
+"company": "TalentHop",
+"pay": "Competitive annual salary of $65,500–$75,000",
+"city": "United States",
+"posted": "2026-12-21",
+"first_seen": "2026-12-21T08:16:58-08:00",
+"url": "https://www.linkedin.com/jobs/view/payroll-clerk-%E2%80%93-full-time-at-talenthop-4502855667",
+"employment_type": "Full-time",
+"work_mode": "Remote",
+"remote": true
+},
+{
 "title": "Remote HR Assistant",
 "company": "Careerscape",
 "pay": "$52,000 - $75,000 per year",
@@ -249,18 +273,6 @@
 "url": "https://www.linkedin.com/jobs/view/payroll-supervisor-at-stanislaus-food-products-4496210628",
 "employment_type": "Full-time",
 "work_mode": null,
-"remote": null
-},
-{
-"title": "Manager, HR Business Partner",
-"company": "CVS Health",
-"pay": "$66,330.00 - $145,860.00",
-"city": "Patterson",
-"posted": "2026-11-20",
-"first_seen": "2026-11-20T08:02:35-08:00",
-"url": "https://www.linkedin.com/jobs/view/manager-hr-business-partner-at-cvs-health-4492489814",
-"employment_type": "Full-time",
-"work_mode": "On-site",
 "remote": null
 }
 ]
